@@ -290,10 +290,12 @@ const ranuraH = (y1, svg) => [
   {pts:rect(0, 732, y1, 750), x0:E, x1:E + 1.5, mark:true, svg},
   {pts:rect(0, 732, y1, 750), x0:W - E - 1.5, x1:W - E, mark:true}];
 
-// 7: lengüetas en mortajas del estante
-const LENG7 = 80, CORRE7 = LENG7 + 6;
-// 8: uñas que abrazan un travesaño bajo el estante (contorno local al perno)
-const CORRE8 = 70, UNA = [[9,-51],[9,9],[29,9],[29,39],[49,39],[49,-51]];
+// cola de la tapa detrás del eje (7, 8 y 9): el eje va COLA mm por debajo del canto
+const COLA = 115, TAPAC = [-9, -(670 - COLA), 9, COLA];
+// 7: la cola entra debajo del estante (estante 18 más alto que el escritorio)
+const FR7 = 130, CORRE7 = 60;
+// 8: ranura en el canto de la tapa + lengüeta continua en el frente del estante
+const LEN8 = 25, FR8 = 151, CORRE8 = FR8 - (9 + COLA);
 // 9: doble perno, el de atrás recorre un cuarto de arco
 const CORRE9 = 60, DP9 = 100;
 function arco9(){
@@ -403,36 +405,33 @@ const MECS = [
   data:[['Se traba','pasador: un movimiento por lado'],['Carga','alta'],['Fabricación','simple'],['A favor','la bisagra va atrás arriba de la tapa: abierta queda al ras del estante'],['Ojo','pasador de madera dura de 20 × 30; la bisagra trabaja a tracción']],
   comp:['pasador','alta','simple','levantar · pasar pasador · bajar'] },
 
-{ n:7, corto:'Lengüetas', nombre:'Lengüetas en mortajas', hinge:HP, tapa:TAPAP, lev:90,
-  tapaExtra:[140, 350, 560].map(x => ({pts:rect(-4, 9, 4, 9 + LENG7), x0:x, x1:x + 100})),
-  cab:{estZ:732, estY0:E + CORRE7},
-  statics:[
-    ...ranuraH(9 + CORRE7 + 9, true),
-    {pts:rect(E + CORRE7, 737, E + CORRE7 + LENG7 + 4, 745), x0:0, x1:0, svgOnly:true, mark:true, svg:true}],
+{ n:7, corto:'Cola', nombre:'Cola bajo el estante', hinge:HP, tapa:TAPAC, lev:90,
+  cab:{estZ:750, estY0:FR7},
+  statics:[...ranuraH(9 + CORRE7 + 9, true)],
   parts:{pins:{pins:[{r:8, x0:E - 6, x1:E + 16}]}},
   pose(t){ const f = faseD(t, CORRE7);
-    return {a:f.a, hinge:f.h, parts:{pins:{p:[0,0], a:0, pts:[f.h]}}, read:leeD(f.s, CORRE7, 'lengüetas encastradas')}; },
-  lead:'La tapa gira sobre dos pernos que corren por una ranura horizontal de los laterales. Ya horizontal, se empuja hacia adentro y tres lengüetas de su canto entran en mortajas del estante.',
-  steps:[['Levantar','La tapa gira sobre los pernos hasta quedar horizontal.'],['Empujar hacia adentro','Corre ' + CORRE7 + ' mm y las lengüetas entran ' + LENG7 + ' mm en el estante.'],['Para cerrar','Tirar hacia afuera hasta que salgan las lengüetas y bajar.']],
-  data:[['Se traba','sola, por el encastre'],['Carga','media: lengüetas y pernos toman varias veces el peso apoyado'],['Fabricación','precisa: lengüetas y mortajas con poco juego'],['A favor','superficie al ras del estante; nada debajo'],['Ojo','cerrada, las lengüetas asoman arriba de la tapa; tapa y estante de multilaminado']],
-  comp:['sola (lengüetas)','media','precisa','levantar · empujar'] },
+    return {a:f.a, hinge:f.h, parts:{pins:{p:[0,0], a:0, pts:[f.h]}}, read:leeD(f.s, CORRE7, 'cola bajo el estante')}; },
+  lead:'El eje de giro va ' + COLA + ' mm por debajo del canto de la tapa, así que al girar queda una cola detrás del eje. Ya horizontal, se empuja hacia adentro y esa cola entra debajo del estante, que la sostiene contra el peso.',
+  steps:[['Levantar','La tapa gira sobre los pernos; la cola entra al mueble por debajo del estante.'],['Empujar hacia adentro','Corre ' + CORRE7 + ' mm y la cola queda debajo del estante en todo el ancho.'],['Para cerrar','Tirar hacia afuera hasta soltar la cola y bajar.']],
+  data:[['Se traba','sola, con la cola bajo el estante'],['Carga','alta: apoya en todo el ancho del estante'],['Fabricación','la más simple: no lleva piezas extra, solo la ranura de los pernos'],['A favor','no se ve nada; el estante queda 18 mm más alto y hace de tope atrás del escritorio'],['Ojo','cerrada, la tapa sube hasta ' + (HP[1] + COLA) + ' mm y tapa el frente del estante']],
+  comp:['sola (cola bajo estante)','alta','la más simple','levantar · empujar'] },
 
-{ n:8, corto:'Uñas', nombre:'Uñas bajo travesaño', hinge:HP, tapa:TAPAP, lev:90,
-  tapaExtra:[[60, 100], [W - 100, W - 60]].map(([a, b]) => ({pts:UNA, x0:a, x1:b})),
-  cab:{estZ:732, estY0:E + CORRE8},
+{ n:8, corto:'Machihembre', nombre:'Canto ranurado y lengüeta del estante', hinge:HP, tapa:TAPAC, lev:90,
+  tapaMarca:[rect(-4, COLA - LEN8 - 2, 4, COLA)],
+  cab:{estZ:732, estY0:FR8},
   statics:[
     ...ranuraH(9 + CORRE8 + 9, true),
-    {pts:rect(90, 712, 115, 731), x0:E, x1:W - E, svg:true}],
+    {pts:rect(FR8 - LEN8, 737, FR8, 745), x0:E, x1:W - E, svg:true}],
   parts:{pins:{pins:[{r:8, x0:E - 6, x1:E + 16}]}},
   pose(t){ const f = faseD(t, CORRE8);
-    return {a:f.a, hinge:f.h, parts:{pins:{p:[0,0], a:0, pts:[f.h]}}, read:leeD(f.s, CORRE8, 'uñas enganchadas')}; },
-  lead:'La tapa gira sobre dos pernos en una ranura horizontal. Debajo, cerca del canto de atrás, lleva dos uñas (ganchos) de multilaminado. Ya horizontal, se empuja hacia adentro y las uñas abrazan un travesaño fijo bajo el estante.',
-  steps:[['Levantar','La tapa gira sobre los pernos hasta quedar horizontal.'],['Empujar hacia adentro','Corre ' + CORRE8 + ' mm y la nariz de cada uña pasa por debajo del travesaño.'],['Para cerrar','Tirar hacia afuera hasta soltar las uñas y bajar.']],
-  data:[['Se traba','sola, el travesaño queda dentro de las uñas'],['Carga','media-alta: el travesaño toma el esfuerzo de las uñas'],['Fabricación','simple: uñas y travesaño salen de la placa'],['A favor','superficie al ras del estante; las uñas no se ven'],['Ojo','un resalte en la ranura (o un imán) para que la tapa no se salga sola']],
-  comp:['sola (uñas)','media-alta','simple','levantar · empujar'] },
+    return {a:f.a, hinge:f.h, parts:{pins:{p:[0,0], a:0, pts:[f.h]}}, read:leeD(f.s, CORRE8, 'lengüeta dentro de la ranura')}; },
+  lead:'Como un machihembre: el canto de la tapa lleva una ranura en todo el ancho y el frente del estante una lengüeta continua. Con la tapa horizontal, se empuja apenas ' + CORRE8 + ' mm y la lengüeta entra en la ranura.',
+  steps:[['Levantar','La tapa gira sobre los pernos hasta quedar horizontal, frente al estante.'],['Empujar hacia adentro','Corre ' + CORRE8 + ' mm: la lengüeta del estante entra en la ranura del canto.'],['Para cerrar','Tirar hacia afuera hasta liberar la lengüeta y bajar.']],
+  data:[['Se traba','sola, por el machihembre'],['Carga','media-alta: la lengüeta trabaja en todo el ancho'],['Fabricación','simple: ranura en el canto (fresa de ranurar) y lengüeta del estante en CNC'],['A favor','escritorio al ras del estante; cerrada, la tapa tapa la lengüeta y no se ve nada'],['Ojo','cerrada, la tapa sube hasta ' + (HP[1] + COLA) + ' mm; estante de multilaminado para que la lengüeta no se parta']],
+  comp:['sola (machihembre)','media-alta','simple','levantar · empujar'] },
 
-{ n:9, corto:'Doble perno', nombre:'Doble perno en ranura con arco', hinge:HP, tapa:[-9, -555, 9, DP9 + 15], lev:90,
-  cab:{estZ:732, estY0:9 + DP9 + 15 + CORRE9},
+{ n:9, corto:'Doble perno', nombre:'Doble perno en ranura con arco', hinge:HP, tapa:TAPAC, lev:90,
+  cab:{estZ:732, estY0:9 + COLA + CORRE9},
   statics:[
     ...ranuraH(9 + DP9 + CORRE9 + 9, true),
     {pts:arco9(), x0:E, x1:E + 1.5, mark:true, svg:true},
@@ -581,6 +580,7 @@ function buildSVG(m, aFin){
   el('path', {d, style:'fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:3 11;stroke-linecap:round'});
   svgParts.tapa = el('polygon', {style:ST.tapa});
   svgParts.extra = (m.tapaExtra || []).slice(0, 1).map(() => el('polygon', {style:ST.tapa}));
+  svgParts.tmarca = (m.tapaMarca || []).map(() => el('polygon', {style:ST.marca}));
   for(const [name, part] of Object.entries(m.parts)){
     if(part.pins){ svgParts.pins = part.pins.map(() => el('circle', {r:11, style:'fill:#77777c;stroke:var(--card);stroke-width:3'})); continue; }
     if(!part.svg) continue;
@@ -593,6 +593,7 @@ function placeSVG(m, P){
   const pon = (e, pts) => e.setAttribute('points', pts.map(q => SP(add2(h, rotp(q, -P.a)))).join(' '));
   pon(svgParts.tapa, rect(y0, z0, y1, z1));
   svgParts.extra.forEach((e, i) => pon(e, m.tapaExtra[i].pts));
+  svgParts.tmarca.forEach((e, i) => pon(e, m.tapaMarca[i]));
   svgParts.eje.setAttribute('cx', SX(h[0])); svgParts.eje.setAttribute('cy', SY(h[1]));
   for(const [name, part] of Object.entries(m.parts)){
     const ps = P.parts[name];
