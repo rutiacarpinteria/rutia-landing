@@ -126,7 +126,7 @@ tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
     <hr class="sep">
     <div class="eyebrow">Propuesta de mecanismo</div>
     <h1>Escritorio con tapa que se levanta</h1>
-    <div class="specs"><span>Mueble <b>800 × 450 × 1600</b></span><span>Placa <b>18 mm</b></span><span>Escritorio a <b>750</b></span><span><b>7</b> mecanismos en madera</span></div>
+    <div class="specs"><span>Mueble <b>800 × 450 × 1600</b></span><span>Placa <b>18 mm</b></span><span>Escritorio a <b>750</b></span><span><b>6</b> mecanismos en madera</span></div>
   </header>
 
   <div class="bar top">
@@ -277,16 +277,6 @@ function cremallera(){
 // ---- 6: escuadras solidarias + pasador
 const H6 = [E, 732], ESC = [[0,0],[320,0],[0,-280]];
 
-// ---- 7: tornapunta con perno en ranura y gancho
-const T7l = [33, -250], LB7 = 330, YP7 = 40, GAN7 = 20;
-const T7 = a => add2(H1, rotp(T7l, -a));
-const perno7 = (a, y) => { const t = T7(a); return [y, t[1] - Math.sqrt(LB7*LB7 - (y - t[0])**2)]; };
-const P7_0 = perno7(0, YP7), P7_TOP = perno7(LEV, YP7), P7_GAN = perno7(90, YP7 + GAN7);
-const R7 = 9;
-const ranura7 = (x0, x1, svg) => [
-  {pts:rect(YP7 - R7, P7_0[1] - R7, YP7 + R7, P7_TOP[1] + R7), x0, x1, mark:true, svg},
-  {pts:rect(YP7 - R7, P7_GAN[1] - R7, YP7 + GAN7 + R7, P7_TOP[1] + R7), x0, x1, mark:true, svg}];
-
 const MECS = [
 { n:1, corto:'Correderas', nombre:'Correderas de apoyo', hinge:H1, tapa:tapa1,
   cab:{estZ:750},
@@ -386,27 +376,6 @@ const MECS = [
   steps:[['Levantar','La tapa sube con sus escuadras hasta 92°.'],['Pasar el pasador','Un pasador de haya por lado, en una guía fijada al lateral.'],['Bajar','La punta de cada escuadra apoya contra su pasador.']],
   data:[['Se traba','pasador: un movimiento por lado'],['Carga','alta'],['Fabricación','simple'],['A favor','la bisagra va atrás arriba de la tapa: abierta queda al ras del estante'],['Ojo','pasador de madera dura de 20 × 30; la bisagra trabaja a tracción']],
   comp:['pasador','alta','simple','levantar · pasar pasador · bajar'] },
-
-{ n:7, corto:'Tornapunta', nombre:'Tornapunta con perno en ranura', hinge:H1, tapa:tapa1,
-  cab:{estZ:750},
-  statics:[...ranura7(E, E + 1.5, true), ...ranura7(W - E - 1.5, W - E, false)],
-  parts:{
-    bL:{prisms:[{pts:rect(-15, 0, 15, LB7), x0:22, x1:40}], svg:true},
-    bR:{prisms:[{pts:rect(-15, 0, 15, LB7), x0:W - 40, x1:W - 22}]},
-    pins:{pins:[{r:R7 - 1, x0:E - 8, x1:42}, {r:6, x0:E + 2, x1:42}]}},
-  pose(t){
-    const f = fase(t), T = T7(f.a);
-    let P;
-    if(t < .6) P = perno7(f.a, YP7);
-    else if(t < .85) P = perno7(LEV, YP7 + GAN7*f.dep);
-    else P = perno7(f.a, YP7 + GAN7);
-    const b = {p:P, a:angArriba([T[0] - P[0], T[1] - P[1]])};
-    return {a:f.a, parts:{bL:b, bR:b, pins:{p:[0,0], a:0, pts:[P, T]}},
-      read: t < .6 ? 'perno subiendo por la ranura' : t < .85 ? 'perno entrando al gancho' : 'perno calzado en el gancho'}; },
-  lead:'Debajo de la tapa, de cada lado, una tornapunta (brazo diagonal) va articulada a la tapa. Su extremo de abajo lleva un perno que corre por una ranura vertical del lateral; arriba, la ranura termina en un gancho donde el perno se calza.',
-  steps:[['Levantar','La tornapunta empuja el perno hacia arriba por la ranura.'],['Calzar el perno','Arriba de todo, el perno pasa al costado, dentro del gancho.'],['Bajar','La tapa apoya: la tornapunta queda a compresión, con el perno trabado en el gancho. Para cerrar, levantar un poco y sacar el perno del gancho.']],
-  data:[['Se traba','sola, con el perno en el gancho'],['Carga','media-alta: la tornapunta trabaja a compresión'],['Fabricación','simple: todo sale de la CNC (ranura pasante o ciega en el lateral)'],['A favor','cerrada, la tornapunta queda guardada contra el lateral; la ranura pasante puede quedar a la vista como detalle'],['Medidas','tornapunta de ' + LB7 + ' mm; ranura de ' + (P7_TOP[1] - P7_0[1]).toFixed(0) + ' mm de recorrido']],
-  comp:['sola (gancho)','media-alta','simple','levantar · calzar · bajar'] },
 ];
 
 // ===================================================================== 3D (estética lámina)
@@ -621,7 +590,7 @@ function draw(){
 inp.addEventListener('input', () => { playing = false; setBtn(); t = inp.value/1000; draw(); });
 bPlay.addEventListener('click', () => { playing = !playing; setBtn(); });
 
-const hm = /^#m([1-7])$/.exec(location.hash);
+const hm = /^#m([1-6])$/.exec(location.hash);
 select(MECS[hm ? +hm[1] - 1 : 0]); setBtn();
 function loop(ts){
   if(playing){
