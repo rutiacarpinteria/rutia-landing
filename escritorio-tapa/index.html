@@ -126,7 +126,7 @@ tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
     <hr class="sep">
     <div class="eyebrow">Propuesta de mecanismo</div>
     <h1>Escritorio con tapa que se levanta</h1>
-    <div class="specs"><span>Mueble <b>800 × 450 × 1600</b></span><span>Placa <b>18 mm</b></span><span>Escritorio a <b>750</b></span><span><b>6</b> mecanismos en madera</span></div>
+    <div class="specs"><span>Mueble <b>800 × 450 × 1600</b></span><span>Placa <b>18 mm</b></span><span>Escritorio a <b>750</b></span><span><b>7</b> mecanismos en madera</span></div>
   </header>
 
   <div class="bar top">
@@ -277,6 +277,9 @@ function cremallera(){
 // ---- 6: escuadras solidarias + pasador
 const H6 = [E, 732], ESC = [[0,0],[320,0],[0,-280]];
 
+// ---- 7: lengüetas que encastran (pernos en ranura horizontal)
+const H7 = [9, 741], LENG7 = 80, CORRE7 = LENG7 + 6;
+
 const MECS = [
 { n:1, corto:'Correderas', nombre:'Correderas de apoyo', hinge:H1, tapa:tapa1,
   cab:{estZ:750},
@@ -376,6 +379,23 @@ const MECS = [
   steps:[['Levantar','La tapa sube con sus escuadras hasta 92°.'],['Pasar el pasador','Un pasador de haya por lado, en una guía fijada al lateral.'],['Bajar','La punta de cada escuadra apoya contra su pasador.']],
   data:[['Se traba','pasador: un movimiento por lado'],['Carga','alta'],['Fabricación','simple'],['A favor','la bisagra va atrás arriba de la tapa: abierta queda al ras del estante'],['Ojo','pasador de madera dura de 20 × 30; la bisagra trabaja a tracción']],
   comp:['pasador','alta','simple','levantar · pasar pasador · bajar'] },
+
+{ n:7, nuevo:true, corto:'Encastre', nombre:'Lengüetas que encastran', hinge:H7, tapa:[-9, -661, 9, 9], lev:90,
+  tapaExtra:[140, 350, 560].map(x => ({pts:rect(-4, 9, 4, 9 + LENG7), x0:x, x1:x + 100})),
+  cab:{estZ:732, estY0:E + CORRE7},
+  statics:[
+    {pts:rect(0, 732, 9 + CORRE7 + 9, 750), x0:E, x1:E + 1.5, mark:true, svg:true},
+    {pts:rect(0, 732, 9 + CORRE7 + 9, 750), x0:W - E - 1.5, x1:W - E, mark:true},
+    {pts:rect(E + CORRE7, 737, E + CORRE7 + LENG7 + 4, 745), x0:0, x1:0, svgOnly:true, mark:true, svg:true}],
+  parts:{pins:{pins:[{r:8, x0:E - 6, x1:E + 16}]}},
+  pose(t){
+    const a = t < .6 ? 90*ease(t/.6) : 90, s = CORRE7*ease(cl((t - .6)/.25)), h = [H7[0] + s, H7[1]];
+    return {a, hinge:h, parts:{pins:{p:[0,0], a:0, pts:[h]}},
+      read: s < .5 ? 'pernos adelante' : s < CORRE7 - .5 ? 'deslizando hacia adentro' : 'lengüetas encastradas'}; },
+  lead:'La tapa gira sobre dos pernos que corren en una ranura horizontal de los laterales. Ya horizontal, se empuja hacia adentro y unas lengüetas de su canto entran en mortajas del estante: el encastre la sostiene, sin brazos ni apoyos debajo.',
+  steps:[['Levantar','La tapa gira sobre los pernos hasta quedar horizontal.'],['Empujar hacia adentro','Corre ' + CORRE7 + ' mm por la ranura y las lengüetas entran ' + LENG7 + ' mm en el estante.'],['Para cerrar','Tirar hacia afuera hasta que salgan las lengüetas y bajar la tapa.']],
+  data:[['Se traba','sola, por el encastre'],['Carga','media: lengüetas y pernos trabajan con varias veces el peso apoyado'],['Fabricación','precisa: lengüetas y mortajas en CNC, con poco juego'],['A favor','nada debajo del escritorio ni a los costados'],['Ojo','tapa y estante de multilaminado; cerrada, las lengüetas quedan a la vista arriba de la tapa; vuelo útil ' + (670 - CORRE7 - E) + ' mm']],
+  comp:['sola (encastre)','media','precisa','levantar · empujar'] },
 ];
 
 // ===================================================================== 3D (estética lámina)
@@ -431,14 +451,15 @@ let root = null, objs = {}, latMats = [], latEdges = [], latVis = false;
 function build3D(m){
   if(root){ scene.remove(root); root.traverse(o => { if(o.geometry) o.geometry.dispose(); }); }
   root = new THREE.Group(); scene.add(root); objs = {}; latMats = []; latEdges = [];
-  [...mueble(m.cab), ...m.statics].forEach(s => {
-    const mat = ink(PAPER), {m:mesh, g} = prism(s.pts, s.x0, s.x1, mat);
-    const ed = lines(g, mesh, 25, .7, true); root.add(mesh);
+  [...mueble(m.cab), ...m.statics].filter(s => !s.svgOnly).forEach(s => {
+    const mat = ink(s.mark ? METAL : PAPER), {m:mesh, g} = prism(s.pts, s.x0, s.x1, mat);
+    const ed = lines(g, mesh, 25, .7, !s.mark); root.add(mesh);
     if(s.lat){ latMats.push(mat); latEdges.push(...ed); }
   });
   // tapa
   const tg = new THREE.Group(), [y0, z0, y1, z1] = m.tapa;
   const tp = prism(rect(y0, z0, y1, z1), XT0, XT1, ink(PAPER)); lines(tp.g, tp.m, 25, .8, true); tg.add(tp.m);
+  (m.tapaExtra || []).forEach(pr => { const x = prism(pr.pts, pr.x0, pr.x1, ink(PAPER)); lines(x.g, x.m, 25, .8, true); tg.add(x.m); });
   root.add(tg); objs.tapa = tg;
   // piezas del mecanismo
   for(const [name, part] of Object.entries(m.parts)){
@@ -464,7 +485,8 @@ function setLat(v){
   document.getElementById('bLat').textContent = v ? 'Ocultar lateral' : 'Mostrar lateral';
 }
 function place3D(m, P){
-  const tg = objs.tapa; tg.position.set(0, m.hinge[1], -m.hinge[0]); tg.rotation.set(rad(-P.a), 0, 0);
+  const h = P.hinge || m.hinge, tg = objs.tapa;
+  tg.position.set(0, h[1], -h[0]); tg.rotation.set(rad(-P.a), 0, 0);
   for(const [name, g] of Object.entries(objs)){
     if(name === 'tapa') continue;
     const ps = P.parts[name]; if(!ps) continue;
@@ -490,12 +512,13 @@ function el(tag, at, par = svg){ const e = document.createElementNS(NS, tag); fo
 const ST = {
   lat:'fill:var(--shade-3)', corte:'fill:var(--shade-0);stroke:var(--text);stroke-width:2',
   tapa:'fill:var(--face);stroke:var(--strong);stroke-width:3', mec:'fill:#a3a3a8;stroke:var(--hi);stroke-width:2',
+  marca:'fill:#8e8e93;opacity:.55',
 };
 let svgParts = [];
 function buildSVG(m, aFin){
   svg.textContent = ''; svgParts = [];
   el('polygon', {points:rect(0, 0, D, HT).map(SP).join(' '), style:ST.lat});
-  [...mueble(m.cab), ...m.statics].filter(s => s.svg).forEach(s => el('polygon', {points:s.pts.map(SP).join(' '), style:ST.corte}));
+  [...mueble(m.cab), ...m.statics].filter(s => s.svg).forEach(s => el('polygon', {points:s.pts.map(SP).join(' '), style:s.mark ? ST.marca : ST.corte}));
   el('line', {x1:SX(470), y1:SY(750), x2:SX(-790), y2:SY(750), style:'stroke:var(--mid);stroke-width:3;stroke-dasharray:14 12'});
   const t750 = el('text', {x:SX(-790), y:SY(750) - 14, 'text-anchor':'end', style:'fill:var(--muted);font:500 36px var(--mono)'}); t750.textContent = '750';
   el('line', {x1:SX(470), y1:SY(0), x2:SX(-790), y2:SY(0), style:'stroke:var(--lo);stroke-width:4'});
@@ -503,20 +526,25 @@ function buildSVG(m, aFin){
   // recorrido del canto libre de la tapa
   const [y0, z0, y1] = m.tapa, borde = [(y0 + y1)/2, z0];
   let d = '';
-  for(let i = 0; i <= 60; i++){ const q = add2(m.hinge, rotp(borde, -LEV*i/60)); d += (i ? 'L' : 'M') + SX(q[0]).toFixed(1) + ' ' + SY(q[1]).toFixed(1); }
+  const lev = m.lev || LEV;
+  for(let i = 0; i <= 60; i++){ const q = add2(m.hinge, rotp(borde, -lev*i/60)); d += (i ? 'L' : 'M') + SX(q[0]).toFixed(1) + ' ' + SY(q[1]).toFixed(1); }
   if(aFin && aFin !== 90) for(let i = 0; i <= 10; i++){ const q = add2(m.hinge, rotp(borde, -lerp(LEV, aFin, i/10))); d += 'L' + SX(q[0]).toFixed(1) + ' ' + SY(q[1]).toFixed(1); }
   el('path', {d, style:'fill:none;stroke:var(--accent);stroke-width:3;stroke-dasharray:3 11;stroke-linecap:round'});
   svgParts.tapa = el('polygon', {style:ST.tapa});
+  svgParts.extra = (m.tapaExtra || []).slice(0, 1).map(() => el('polygon', {style:ST.tapa}));
   for(const [name, part] of Object.entries(m.parts)){
     if(part.pins){ svgParts.pins = part.pins.map(() => el('circle', {r:11, style:'fill:#77777c;stroke:var(--card);stroke-width:3'})); continue; }
     if(!part.svg) continue;
     svgParts[name] = part.prisms.map(() => el('polygon', {style:ST.mec}));
   }
-  el('circle', {cx:SX(m.hinge[0]), cy:SY(m.hinge[1]), r:12, style:'fill:#77777c;stroke:var(--card);stroke-width:3'});
+  svgParts.eje = el('circle', {r:12, style:'fill:#77777c;stroke:var(--card);stroke-width:3'});
 }
 function placeSVG(m, P){
-  const [y0, z0, y1, z1] = m.tapa;
-  svgParts.tapa.setAttribute('points', rect(y0, z0, y1, z1).map(q => SP(add2(m.hinge, rotp(q, -P.a)))).join(' '));
+  const [y0, z0, y1, z1] = m.tapa, h = P.hinge || m.hinge;
+  const pon = (e, pts) => e.setAttribute('points', pts.map(q => SP(add2(h, rotp(q, -P.a)))).join(' '));
+  pon(svgParts.tapa, rect(y0, z0, y1, z1));
+  svgParts.extra.forEach((e, i) => pon(e, m.tapaExtra[i].pts));
+  svgParts.eje.setAttribute('cx', SX(h[0])); svgParts.eje.setAttribute('cy', SY(h[1]));
   for(const [name, part] of Object.entries(m.parts)){
     const ps = P.parts[name];
     if(part.pins){ svgParts.pins.forEach((c, i) => { c.setAttribute('cx', SX(ps.pts[i][0])); c.setAttribute('cy', SY(ps.pts[i][1])); }); continue; }
@@ -582,7 +610,7 @@ function draw(){
 inp.addEventListener('input', () => { playing = false; setBtn(); t = inp.value/1000; draw(); });
 bPlay.addEventListener('click', () => { playing = !playing; setBtn(); });
 
-const hm = /^#m([1-6])$/.exec(location.hash);
+const hm = /^#m([1-7])$/.exec(location.hash);
 select(MECS[hm ? +hm[1] - 1 : 0]); setBtn();
 function loop(ts){
   if(playing){
