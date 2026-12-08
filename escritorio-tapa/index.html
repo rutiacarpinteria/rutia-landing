@@ -560,7 +560,7 @@ let cur = MECS[0], aFin = 90;
 const segMec = document.getElementById('segMec');
 MECS.forEach((m, i) => {
   const b = document.createElement('button');
-  b.innerHTML = '<span class="mn">' + m.n + '</span>' + m.corto + (m.nuevo ? '<sup>nuevo</sup>' : '');
+  b.innerHTML = '<span class="mn">' + m.n + '</span>' + m.corto;
   b.setAttribute('aria-pressed', String(i === 0));
   b.addEventListener('click', () => select(m));
   segMec.appendChild(b);
@@ -568,12 +568,12 @@ MECS.forEach((m, i) => {
 const tComp = document.getElementById('tComp');
 MECS.forEach(m => {
   const tr = document.createElement('tr');
-  tr.innerHTML = '<th scope="row"><span class="mn">' + m.n + '</span>' + m.nombre + (m.nuevo ? ' <sup>nuevo</sup>' : '') + '</th>' + m.comp.map(c => '<td>' + c + '</td>').join('');
+  tr.innerHTML = '<th scope="row"><span class="mn">' + m.n + '</span>' + m.nombre + '</th>' + m.comp.map(c => '<td>' + c + '</td>').join('');
   tr.addEventListener('click', () => { select(m); window.scrollTo({top:0, behavior:reduce ? 'auto' : 'smooth'}); });
   tComp.appendChild(tr);
 });
 function fillText(m){
-  document.getElementById('mNum').textContent = 'Mecanismo ' + m.n + (m.nuevo ? ' · nuevo' : '');
+  document.getElementById('mNum').textContent = 'Mecanismo ' + m.n;
   document.getElementById('mNombre').textContent = m.nombre;
   document.getElementById('mLead').textContent = m.lead;
   document.getElementById('mSteps').innerHTML = m.steps.map(([b, s]) => '<li><div><b>' + b + '</b><span>' + s + '</span></div></li>').join('');
