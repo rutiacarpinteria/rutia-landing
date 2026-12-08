@@ -126,7 +126,7 @@ tbody tr:last-child th,tbody tr:last-child td{border-bottom:0}
     <hr class="sep">
     <div class="eyebrow">Propuesta de mecanismo</div>
     <h1>Escritorio con tapa que se levanta</h1>
-    <div class="specs"><span>Mueble <b>800 × 450 × 1600</b></span><span>Placa <b>18 mm</b></span><span>Escritorio a <b>750</b></span><span><b>6</b> mecanismos en madera</span></div>
+    <div class="specs"><span>Mueble <b>800 × 450 × 1600</b></span><span>Placa <b>18 mm</b></span><span>Escritorio a <b>750</b></span><span><b>9</b> mecanismos en madera</span></div>
   </header>
 
   <div class="bar top">
@@ -277,6 +277,32 @@ function cremallera(){
 // ---- 6: escuadras solidarias + pasador
 const H6 = [E, 732], ESC = [[0,0],[320,0],[0,-280]];
 
+// ---- 7 a 9: la tapa gira sobre pernos en una ranura horizontal y, ya horizontal, se empuja hacia adentro
+const HP = [9, 741];                       // perno de giro (centro del espesor), antes de deslizar
+const TAPAP = [-9, -661, 9, 9];            // tapa local al perno: el canto de arriba queda 9 por encima
+function faseD(t, corre){
+  const a = t < .6 ? 90*ease(t/.6) : 90, s = corre*ease(cl((t - .6)/.25));
+  return {a, s, h:[HP[0] + s, HP[1]]};
+}
+const leeD = (s, corre, fin) => s < .5 ? 'girando sobre los pernos' : s < corre - .5 ? 'empujando hacia adentro' : fin;
+// ranura horizontal marcada en la cara interior de cada lateral
+const ranuraH = (y1, svg) => [
+  {pts:rect(0, 732, y1, 750), x0:E, x1:E + 1.5, mark:true, svg},
+  {pts:rect(0, 732, y1, 750), x0:W - E - 1.5, x1:W - E, mark:true}];
+
+// 7: lengüetas en mortajas del estante
+const LENG7 = 80, CORRE7 = LENG7 + 6;
+// 8: uñas que abrazan un travesaño bajo el estante (contorno local al perno)
+const CORRE8 = 70, UNA = [[9,-51],[9,9],[29,9],[29,39],[49,39],[49,-51]];
+// 9: doble perno, el de atrás recorre un cuarto de arco
+const CORRE9 = 60, DP9 = 100;
+function arco9(){
+  const pts = [];
+  for(let i = 0; i <= 18; i++){ const t = rad(90*i/18); pts.push([HP[0] + (DP9 + 9)*Math.sin(t), HP[1] + (DP9 + 9)*Math.cos(t)]); }
+  for(let i = 18; i >= 0; i--){ const t = rad(90*i/18); pts.push([HP[0] + (DP9 - 9)*Math.sin(t), HP[1] + (DP9 - 9)*Math.cos(t)]); }
+  return pts;
+}
+
 const MECS = [
 { n:1, corto:'Correderas', nombre:'Correderas de apoyo', hinge:H1, tapa:tapa1,
   cab:{estZ:750},
@@ -376,6 +402,49 @@ const MECS = [
   steps:[['Levantar','La tapa sube con sus escuadras hasta 92°.'],['Pasar el pasador','Un pasador de haya por lado, en una guía fijada al lateral.'],['Bajar','La punta de cada escuadra apoya contra su pasador.']],
   data:[['Se traba','pasador: un movimiento por lado'],['Carga','alta'],['Fabricación','simple'],['A favor','la bisagra va atrás arriba de la tapa: abierta queda al ras del estante'],['Ojo','pasador de madera dura de 20 × 30; la bisagra trabaja a tracción']],
   comp:['pasador','alta','simple','levantar · pasar pasador · bajar'] },
+
+{ n:7, corto:'Lengüetas', nombre:'Lengüetas en mortajas', hinge:HP, tapa:TAPAP, lev:90,
+  tapaExtra:[140, 350, 560].map(x => ({pts:rect(-4, 9, 4, 9 + LENG7), x0:x, x1:x + 100})),
+  cab:{estZ:732, estY0:E + CORRE7},
+  statics:[
+    ...ranuraH(9 + CORRE7 + 9, true),
+    {pts:rect(E + CORRE7, 737, E + CORRE7 + LENG7 + 4, 745), x0:0, x1:0, svgOnly:true, mark:true, svg:true}],
+  parts:{pins:{pins:[{r:8, x0:E - 6, x1:E + 16}]}},
+  pose(t){ const f = faseD(t, CORRE7);
+    return {a:f.a, hinge:f.h, parts:{pins:{p:[0,0], a:0, pts:[f.h]}}, read:leeD(f.s, CORRE7, 'lengüetas encastradas')}; },
+  lead:'La tapa gira sobre dos pernos que corren por una ranura horizontal de los laterales. Ya horizontal, se empuja hacia adentro y tres lengüetas de su canto entran en mortajas del estante.',
+  steps:[['Levantar','La tapa gira sobre los pernos hasta quedar horizontal.'],['Empujar hacia adentro','Corre ' + CORRE7 + ' mm y las lengüetas entran ' + LENG7 + ' mm en el estante.'],['Para cerrar','Tirar hacia afuera hasta que salgan las lengüetas y bajar.']],
+  data:[['Se traba','sola, por el encastre'],['Carga','media: lengüetas y pernos toman varias veces el peso apoyado'],['Fabricación','precisa: lengüetas y mortajas con poco juego'],['A favor','superficie al ras del estante; nada debajo'],['Ojo','cerrada, las lengüetas asoman arriba de la tapa; tapa y estante de multilaminado']],
+  comp:['sola (lengüetas)','media','precisa','levantar · empujar'] },
+
+{ n:8, corto:'Uñas', nombre:'Uñas bajo travesaño', hinge:HP, tapa:TAPAP, lev:90,
+  tapaExtra:[[60, 100], [W - 100, W - 60]].map(([a, b]) => ({pts:UNA, x0:a, x1:b})),
+  cab:{estZ:732, estY0:E + CORRE8},
+  statics:[
+    ...ranuraH(9 + CORRE8 + 9, true),
+    {pts:rect(90, 712, 115, 731), x0:E, x1:W - E, svg:true}],
+  parts:{pins:{pins:[{r:8, x0:E - 6, x1:E + 16}]}},
+  pose(t){ const f = faseD(t, CORRE8);
+    return {a:f.a, hinge:f.h, parts:{pins:{p:[0,0], a:0, pts:[f.h]}}, read:leeD(f.s, CORRE8, 'uñas enganchadas')}; },
+  lead:'La tapa gira sobre dos pernos en una ranura horizontal. Debajo, cerca del canto de atrás, lleva dos uñas (ganchos) de multilaminado. Ya horizontal, se empuja hacia adentro y las uñas abrazan un travesaño fijo bajo el estante.',
+  steps:[['Levantar','La tapa gira sobre los pernos hasta quedar horizontal.'],['Empujar hacia adentro','Corre ' + CORRE8 + ' mm y la nariz de cada uña pasa por debajo del travesaño.'],['Para cerrar','Tirar hacia afuera hasta soltar las uñas y bajar.']],
+  data:[['Se traba','sola, el travesaño queda dentro de las uñas'],['Carga','media-alta: el travesaño toma el esfuerzo de las uñas'],['Fabricación','simple: uñas y travesaño salen de la placa'],['A favor','superficie al ras del estante; las uñas no se ven'],['Ojo','un resalte en la ranura (o un imán) para que la tapa no se salga sola']],
+  comp:['sola (uñas)','media-alta','simple','levantar · empujar'] },
+
+{ n:9, corto:'Doble perno', nombre:'Doble perno en ranura con arco', hinge:HP, tapa:[-9, -555, 9, DP9 + 15], lev:90,
+  cab:{estZ:732, estY0:9 + DP9 + 15 + CORRE9},
+  statics:[
+    ...ranuraH(9 + DP9 + CORRE9 + 9, true),
+    {pts:arco9(), x0:E, x1:E + 1.5, mark:true, svg:true},
+    {pts:arco9(), x0:W - E - 1.5, x1:W - E, mark:true}],
+  parts:{pins:{pins:[{r:8, x0:E - 6, x1:E + 16}, {r:8, x0:E - 6, x1:E + 16}]}},
+  pose(t){ const f = faseD(t, CORRE9);
+    const B = t < .6 ? add2(HP, rotp([0, DP9], -f.a)) : [HP[0] + DP9 + f.s, HP[1]];
+    return {a:f.a, hinge:f.h, parts:{pins:{p:[0,0], a:0, pts:[f.h, B]}}, read:leeD(f.s, CORRE9, 'pernos en línea: trabada')}; },
+  lead:'Dos pernos por lado en la tapa. El de adelante es el eje de giro; el de atrás recorre un cuarto de arco en el lateral mientras la tapa gira. Ya horizontal, se empuja hacia adentro: los dos pernos quedan en el mismo tramo recto de la ranura y la tapa ya no puede girar.',
+  steps:[['Levantar','La tapa gira sobre el perno de adelante; el de atrás baja por el arco.'],['Empujar hacia adentro','Corre ' + CORRE9 + ' mm: los dos pernos quedan alineados en la ranura recta.'],['Para cerrar','Tirar hacia afuera hasta que el perno de atrás llegue al arco y bajar.']],
+  data:[['Se traba','sola, con los dos pernos en línea'],['Carga','media: los pernos (haya Ø16) toman unas 3 veces el peso'],['Fabricación','simple: todo el mecanismo es la ranura del lateral'],['A favor','no hay nada debajo de la tapa ni en el estante'],['Ojo','el eje queda ' + (DP9 + 15) + ' mm por debajo del canto de la tapa: cerrada, la tapa sube hasta ' + (HP[1] + DP9 + 15) + ' mm']],
+  comp:['sola (pernos en línea)','media','simple','levantar · empujar'] },
 ];
 
 // ===================================================================== 3D (estética lámina)
@@ -590,7 +659,7 @@ function draw(){
 inp.addEventListener('input', () => { playing = false; setBtn(); t = inp.value/1000; draw(); });
 bPlay.addEventListener('click', () => { playing = !playing; setBtn(); });
 
-const hm = /^#m([1-6])$/.exec(location.hash);
+const hm = /^#m([1-9])$/.exec(location.hash);
 select(MECS[hm ? +hm[1] - 1 : 0]); setBtn();
 function loop(ts){
   if(playing){
