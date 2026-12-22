@@ -130,7 +130,7 @@ const CAPAS={"inferior": {"p": "AABhxClfPcEAAACAjzJgxGBtIr8AAACAz19gRPAfmr8AAACA
 
   // ---- contorno de silueta (lápiz)
   const hullMat = new THREE.ShaderMaterial({
-    uniforms:{res:{value:res}, ancho:{value:1.5*DPR}, col:{value:GRAFITO}},
+    uniforms:{res:{value:res}, ancho:{value:2.0*DPR}, col:{value:GRAFITO}},
     vertexShader:'#include <clipping_planes_pars_vertex>\nuniform vec2 res;uniform float ancho;void main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);vec4 c=projectionMatrix*mvPosition;' +
       'vec3 nv=normalize(normalMatrix*normal);vec2 n2=normalize((projectionMatrix*vec4(nv,0.)).xy+1e-6);' +
       'c.xy+=n2*ancho*c.w*2./res;gl_Position=c;\n#include <clipping_planes_vertex>\n}',
@@ -215,7 +215,7 @@ const CAPAS={"inferior": {"p": "AABhxClfPcEAAACAjzJgxGBtIr8AAACAz19gRPAfmr8AAACA
     mats.forEach(m => { m.transparent = trans; m.uniforms.alfa.value = trans ? .18 : 1; m.depthWrite = !trans; });
     Object.values(capas).forEach(c => { c.hull.visible = !trans; c.stencil.forEach(s => s.visible = cortar); c.prof.visible = trans; c.suaves.visible = trans; c.lB.visible = !trans; });
     tapa.visible = cortar;
-    lineaA.opacity = .9; lineaB.opacity = .35;
+    lineaA.opacity = trans ? .9 : .5; lineaB.opacity = .16;
   }
   document.getElementById('vCorte').onclick = () => { cortar = !cortar; aplicar(); };
   [['vSup', 'superior'], ['vInf', 'inferior']].forEach(([id, nm]) => {
